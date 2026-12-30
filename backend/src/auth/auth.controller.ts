@@ -45,14 +45,22 @@ export class AuthController {
     @Req() request: Request,
   ) {
     const result = await this.authService.login(request, body);
+    if (!('access_token' in result) || !('refresh_token' in result)) {
+      throw new UnauthorizedException(result.message ?? 'Login failed');
+    }
+
     response.cookie('access_token', result.access_token, {
       httpOnly: true,
       secure: false,
+      sameSite: 'lax',
+      path: '/',
       maxAge: 15 * 60 * 1000,
     });
     response.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
       secure: false,
+      sameSite: 'lax',
+      path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     return {
@@ -76,20 +84,28 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = req.cookies.refreshToken;
+    const token = req.cookies.refresh_token;
     if (!token) {
       throw new UnauthorizedException('refresh token not found');
     }
     const result = await this.authService.verifyRefreshToken(token);
+    if (!('accessToken' in result) || !('refreshToken' in result)) {
+      throw new UnauthorizedException(result.message ?? 'Token refresh failed');
+    }
+
     res.cookie('access_token', result.accessToken, {
       httpOnly: true,
       secure: false,
+      sameSite: 'lax',
+      path: '/',
       maxAge: 15 * 60 * 1000,
     });
     res.cookie('refresh_token', result.refreshToken, {
       httpOnly: true,
       secure: false,
-      maxAge: 15 * 60 * 1000,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     return {
       success: true,

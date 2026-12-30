@@ -72,7 +72,7 @@ export class AuthService {
       const access_secret =
         this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
       const refresh_secret =
-        this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+        this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
       const access_token = this.tokenService.generateToken(
         {
           userId: user._id.toString(),
@@ -92,7 +92,7 @@ export class AuthService {
         refresh_secret,
         '7d',
       );
-      const refreshTokenHash = createHash('Sha256')
+      const refreshTokenHash = createHash('sha256')
         .update(refresh_token)
         .digest('hex');
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -166,7 +166,7 @@ export class AuthService {
           sessionId: decoded.sessionId,
           jti: newJti.toString(),
         },
-        this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+        this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
         '7d',
       );
       const refreshTokenHash = createHash('sha256')

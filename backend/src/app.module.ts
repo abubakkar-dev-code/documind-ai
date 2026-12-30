@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './users/users.module.js';
 import { SessionModule } from './session/session.module.js';
+import { DocumentModule } from './document/document.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { SessionModule } from './session/session.module.js';
     AuthModule,
     UsersModule,
     SessionModule,
+    DocumentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

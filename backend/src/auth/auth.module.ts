@@ -10,6 +10,6 @@ import { SessionModule } from '../session/session.module.js';
   imports: [forwardRef(() => SessionModule), UsersModule],
   controllers: [AuthController],
   providers: [AuthService, TokenService, AuthGuard],
-  exports: [TokenService],
+  exports: [TokenService, AuthGuard],
 })
 export class AuthModule {}
