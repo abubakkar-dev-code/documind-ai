@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   Req,
   UnauthorizedException,
   UploadedFile,
@@ -26,6 +27,7 @@ import { ConfigService } from '@nestjs/config';
 import cloudinary from 'cloudinary';
 import { updateDocumentDto } from './dto/updateDocument.dto.js';
 import { success } from 'zod';
+import type { Response } from 'express';
 
 @Controller('documents')
 @UseGuards(AuthGuard)
@@ -119,7 +121,6 @@ export class DocumentController {
     if (typeof result !== 'string') {
       return result;
     }
-
     return {
       success: true,
       message: 'Download URL generated successfully',
@@ -128,5 +129,36 @@ export class DocumentController {
         expiresIn: 300,
       },
     };
+  }
+
+  @Get(':id/preview')
+  async previewDocument(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+    @Res() response: Response,
+  ) {
+    const userId = req.user?.userId;
+    if (!userId) {
+      throw new UnauthorizedException('Unauthorized,please login to proceed');
+    }
+    const result = await this.documentService.downloadDocument(id, userId, false);
+    if (typeof result !== 'string') {
+      response.status(404).json(result);
+      return;
+    }
+    const upstream = await fetch(result);
+    if (!upstream.ok || !upstream.body) {
+      response.status(upstream.status || 502).json({
+        success: false,
+        message: 'Could not retrieve the PDF for preview.',
+      });
+      return;
+    }
+    response.setHeader('Content-Type', 'application/pdf');
+    response.setHeader('Content-Disposition', 'inline');
+    response.setHeader('Cache-Control', 'private, no-store');
+    const contentLength = upstream.headers.get('content-length');
+    if (contentLength) response.setHeader('Content-Length', contentLength);
+    response.end(Buffer.from(await upstream.arrayBuffer()));
   }
 }

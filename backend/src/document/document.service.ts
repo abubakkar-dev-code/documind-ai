@@ -159,6 +159,9 @@ export class DocumentService {
         },
         { new: true },
       );
+      if (!document) {
+        return { success: false, message: 'Document not found' };
+      }
       return {
         success: true,
         message: 'Document updated successfully',
@@ -177,7 +180,9 @@ export class DocumentService {
         _id: documentId,
         userId,
       });
-      console.log('result', result);
+      if (!result) {
+        return { success: false, message: 'Document not found' };
+      }
 
       if (result?.storageKey) {
         await cloudinary.v2.uploader.destroy(result.storageKey, {
@@ -195,12 +200,16 @@ export class DocumentService {
       };
     } catch (error) {
       return {
-        success: true,
+        success: false,
         message: `Internal server error ${error}`,
       };
     }
   }
-  async downloadDocument(documentId: string, userId: string) {
+  async downloadDocument(
+    documentId: string,
+    userId: string,
+    attachment = true,
+  ) {
     try {
       const document = await this.documentModel.findOne({
         _id: documentId,
@@ -219,7 +228,7 @@ export class DocumentService {
           resource_type: document?.resource_type,
           type: 'authenticated',
           expires_at: Math.floor(Date.now() / 1000) + 300,
-          attachment: true,
+          ...(attachment ? { attachment: true } : {}),
         },
       );
       return downloadUrl;

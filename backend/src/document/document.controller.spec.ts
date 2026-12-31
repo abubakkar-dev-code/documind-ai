@@ -62,4 +62,25 @@ describe('DocumentController', () => {
       } as AuthenticatedRequest),
     ).resolves.toEqual(failure);
   });
+
+  it('returns an inline preview URL', async () => {
+    const previewUrl = 'https://example.com/document.pdf';
+    documentService.downloadDocument.mockResolvedValue(previewUrl);
+
+    await expect(
+      controller.previewDocument('document-id', {
+        user: { userId: 'user-id' },
+      } as AuthenticatedRequest),
+    ).resolves.toEqual({
+      success: true,
+      message: 'Preview URL generated successfully',
+      data: { previewUrl, expiresIn: 300 },
+    });
+
+    expect(documentService.downloadDocument).toHaveBeenCalledWith(
+      'document-id',
+      'user-id',
+      false,
+    );
+  });
 });
