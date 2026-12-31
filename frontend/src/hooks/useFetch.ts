@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import axios, { AxiosResponse } from "axios";
 import { toast } from "sonner";
 
@@ -7,8 +7,13 @@ export interface ApiResponse<T> {
   message: string;
   data: T;
 }
-export const useFetch = <T extends { message?: string }, P extends unknown[]>(
+type UseFetchOptions = {
+  successToast?: boolean;
+};
+
+export const useFetch = <T, P extends unknown[]>(
   apiFunction: (...args: P) => Promise<AxiosResponse<ApiResponse<T>>>,
+  options: UseFetchOptions = {},
 ) => {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
@@ -22,10 +27,14 @@ export const useFetch = <T extends { message?: string }, P extends unknown[]>(
         const response = await apiFunction(...args);
         if (response.data.success === true) {
           setData(response.data.data);
-          toast.success(response.data.message ?? "Operation successful!");
+          if (options.successToast !== false) {
+            toast.success(response.data.message ?? "Operation successful!");
+          }
           return response.data.data;
         }
-        toast.error(response.data.message);
+        const message = response.data.message || "Something went wrong";
+        setError(message);
+        toast.error(message);
         return null;
       } catch (err) {
         const message = axios.isAxiosError(err)
@@ -41,7 +50,7 @@ export const useFetch = <T extends { message?: string }, P extends unknown[]>(
         setLoading(false);
       }
     },
-    [apiFunction],
+    [apiFunction, options.successToast],
   );
   const reset = () => {
     setData(null);

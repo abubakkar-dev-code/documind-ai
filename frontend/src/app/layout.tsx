@@ -16,17 +16,17 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "DocmindIntelligence",
-  description: "AI-powered document intelligence platform",
+  title: "Docmind — Document intelligence",
+  description: "A thoughtful workspace for your documents, collections, and research.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${manrope.variable} h-full antialiased`}
+      className={`${inter.variable} ${manrope.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col font-[family-name:var(--font-manrope)] selection:bg-[#d9c99d] selection:text-[#172431]">
         <Toaster position="top-right" richColors />
         {children}
       </body>
