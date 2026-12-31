@@ -68,9 +68,13 @@ describe('DocumentController', () => {
     documentService.downloadDocument.mockResolvedValue(previewUrl);
 
     await expect(
-      controller.previewDocument('document-id', {
-        user: { userId: 'user-id' },
-      } as AuthenticatedRequest),
+      controller.previewDocument(
+        'document-id',
+        {
+          user: { userId: 'user-id' },
+        } as AuthenticatedRequest,
+        false,
+      ),
     ).resolves.toEqual({
       success: true,
       message: 'Preview URL generated successfully',

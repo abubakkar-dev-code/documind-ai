@@ -6,6 +6,7 @@ import { DocumentController } from './document.controller.js';
 import { CloudinaryService } from '../cloudinary/cloudinary.service.js';
 import { CloudinaryModule } from '../cloudinary/cloudinary.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { QdrantModule } from '../qdrant/qdrant.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AuthModule } from '../auth/auth.module.js';
     ]),
     CloudinaryModule,
     AuthModule,
+    QdrantModule,
   ],
   providers: [DocumentService],
   exports: [DocumentService],

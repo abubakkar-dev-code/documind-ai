@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { CloudinaryService } from '../cloudinary/cloudinary.service.js';
 import { Model } from 'mongoose';
@@ -9,6 +13,7 @@ import { Readable } from 'stream';
 import { AuthenticatedRequest } from '../auth/auth.controller.js';
 import { success } from 'zod';
 import { updateDocumentDto } from './dto/updateDocument.dto.js';
+import { QdrantService } from '../qdrant/qdrant.service.js';
 
 @Injectable()
 export class DocumentService {
@@ -16,6 +21,7 @@ export class DocumentService {
     @InjectModel(Document.name)
     private readonly documentModel: Model<Document>,
     private readonly cloudinaryService: CloudinaryService,
+    private readonly qdrantService: QdrantService,
   ) {}
 
   async createDocument(
@@ -183,12 +189,17 @@ export class DocumentService {
       if (!result) {
         return { success: false, message: 'Document not found' };
       }
-
+      await this.qdrantService.deleteChunk(documentId, userId);
       if (result?.storageKey) {
         await cloudinary.v2.uploader.destroy(result.storageKey, {
           resource_type: result.resource_type,
           type: 'authenticated',
         });
+      }
+      if (result.status === 'processing') {
+        throw new ConflictException(
+          `Cant delete the document with this ${result.status}`,
+        );
       }
       await this.documentModel.deleteOne({
         _id: documentId,

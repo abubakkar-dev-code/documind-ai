@@ -7,6 +7,12 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './users/users.module.js';
 import { SessionModule } from './session/session.module.js';
 import { DocumentModule } from './document/document.module.js';
+import { DocumentProcessingModule } from './document-processing/document-processing.module.js';
+import { EmbeddingModule } from './embedding/embedding.module.js';
+import { QdrantModule } from './qdrant/qdrant.module.js';
+import { SemanticSearchModule } from './semantic-search/semantic-search.module.js';
+import { GroqModule } from './groq/groq.module.js';
+import { RagModule } from './rag/rag.module.js';
 
 @Module({
   imports: [
@@ -33,6 +39,12 @@ import { DocumentModule } from './document/document.module.js';
     UsersModule,
     SessionModule,
     DocumentModule,
+    DocumentProcessingModule,
+    EmbeddingModule,
+    QdrantModule,
+    SemanticSearchModule,
+    GroqModule,
+    RagModule,
   ],
   controllers: [AppController],
   providers: [AppService],

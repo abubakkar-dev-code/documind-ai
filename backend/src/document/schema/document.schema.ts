@@ -4,6 +4,7 @@ import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 export enum DocumentStatus {
   UPLOADED = 'uploaded',
   PROCESSING = 'processing',
+  PROCESSED = 'processed',
   READY = 'ready',
   FAILED = 'failed',
 }
