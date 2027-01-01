@@ -13,6 +13,7 @@ import { QdrantModule } from './qdrant/qdrant.module.js';
 import { SemanticSearchModule } from './semantic-search/semantic-search.module.js';
 import { GroqModule } from './groq/groq.module.js';
 import { RagModule } from './rag/rag.module.js';
+import { ChatModule } from './chat/chat.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { RagModule } from './rag/rag.module.js';
     SemanticSearchModule,
     GroqModule,
     RagModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -6,5 +6,6 @@ import { GroqModule } from '../groq/groq.module.js';
 @Module({
   imports: [SemanticSearchModule, GroqModule],
   providers: [RagService],
+  exports: [RagService],
 })
 export class RagModule {}

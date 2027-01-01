@@ -12,7 +12,7 @@ export class GroqService {
     @Inject('GROQ') private readonly groqClient: Groq,
     private readonly configService: ConfigService,
   ) {}
-  async generatedPrompt(systemPrompt: string, userPrompt: string) {
+  async generateResponse(systemPrompt: string, userPrompt: string) {
     const response = await this.groqClient.chat.completions.create({
       model: this.configService.getOrThrow<string>('GROQ_MODEL'),
       messages: [

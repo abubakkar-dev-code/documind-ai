@@ -21,5 +21,6 @@ import { AuthModule } from '../auth/auth.module.js';
   ],
   providers: [SemanticSearchService],
   controllers: [SemanticSearchController],
+  exports: [SemanticSearchService],
 })
 export class SemanticSearchModule {}
