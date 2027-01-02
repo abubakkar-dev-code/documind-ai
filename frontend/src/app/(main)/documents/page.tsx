@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFetch } from "@/src/hooks/useFetch";
 import documentService, {
   formatDocumentDate,
@@ -11,17 +11,63 @@ import DocumentRowActions from "../componenets/DocumentRowActions";
 
 export default function DocumentsPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [processingById, setProcessingById] = useState<
+    Record<string, { active: boolean; error?: string }>
+  >({});
+  const processingIds = useRef(new Set<string>());
   const {
     data,
     loading: requestLoading,
     error,
     execute,
-  } = useFetch(documentService.getAllDocuments, { successToast: false });
-  const loading = requestLoading || (!data && !error);
+  } = useFetch(documentService.getAllDocuments);
+  const processRequest = useFetch(documentService.processDocument);
+  const loading = requestLoading && !data && !error;
   const documents = data?.documents ?? [];
   useEffect(() => {
     void execute();
   }, [execute]);
+
+  async function processUploadedDocument(documentId: string, retry = false) {
+    if (processingIds.current.has(documentId)) return;
+    processingIds.current.add(documentId);
+    setProcessingById((current) => ({
+      ...current,
+      [documentId]: { active: true },
+    }));
+
+    if (retry) {
+      const latest = await execute();
+      const current = latest?.documents.find((item) => item._id === documentId);
+      if (!current) {
+        processingIds.current.delete(documentId);
+        setProcessingById((state) => ({
+          ...state,
+          [documentId]: { active: false, error: "Could not verify the document status. Refresh and try again." },
+        }));
+        return;
+      }
+      if (current.status === "processing" || current.status === "processed" || current.status === "ready" || (current.status !== "uploaded" && current.status !== "failed")) {
+        processingIds.current.delete(documentId);
+        setProcessingById((state) => ({ ...state, [documentId]: { active: false } }));
+        return;
+      }
+    }
+
+    const result = await processRequest.execute(documentId);
+    const latest = await execute();
+    const updated = latest?.documents.find((item) => item._id === documentId);
+    processingIds.current.delete(documentId);
+    setProcessingById((current) => ({
+      ...current,
+      [documentId]: {
+        active: false,
+        ...(!result || updated?.status === "failed"
+          ? { error: "Document processing failed. Check the status and try again." }
+          : {}),
+      },
+    }));
+  }
 
   return (
     <div>
@@ -101,7 +147,20 @@ export default function DocumentsPage() {
                 <span>Status</span>
                 <span className="text-right">Actions</span>
               </div>
-              {documents.map((document) => (
+              {documents.map((document) => {
+                const processing =
+                  processingById[document._id]?.active ||
+                  document.status === "processing";
+                const statusLabel = processing
+                  ? "Preparing document for AI Chat"
+                  : document.status === "uploaded"
+                    ? "Document uploaded"
+                    : document.status === "processed" || document.status === "ready"
+                      ? "Ready for AI Chat"
+                      : document.status === "failed"
+                        ? "Processing failed"
+                        : document.status;
+                return (
                 <div
                   key={document._id}
                   className="grid min-h-[66px] grid-cols-[minmax(220px,2fr)_0.65fr_1fr_0.8fr_110px] items-center gap-3 border-t border-[#edf0f4] px-5 py-2.5 text-[11px] text-[#687a91]"
@@ -121,17 +180,24 @@ export default function DocumentsPage() {
                   </span>
                   <span>{formatFileSize(document.size)}</span>
                   <span>{formatDocumentDate(document.createdAt)}</span>
-                  <span>
-                    <span className="rounded bg-[#e8eee8] px-2 py-1 text-[9px] capitalize text-[#526f5d]">
-                      {document.status}
+                  <span className="min-w-0">
+                    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[9px] ${processing || document.status === "uploaded" ? "bg-[#f3f0e7] text-[#806b43]" : document.status === "failed" ? "bg-[#fbefec] text-[#a34f46]" : "bg-[#e8eee8] text-[#526f5d]"}`}>
+                      {processing && <span className="size-2 animate-spin rounded-full border border-[#a58b50] border-t-transparent" aria-hidden="true" />}
+                      {statusLabel}
                     </span>
+                    {processing && <small className="mt-1 block text-[9px] text-[#8996a8]">Preparing your document for AI Chat...</small>}
+                    {processingById[document._id]?.error && <small className="mt-1 block text-[9px] text-[#a34f46]" role="alert">{processingById[document._id].error}</small>}
                   </span>
                   <DocumentRowActions
                     document={document}
+                    processing={processing}
+                    showToasts
+                    onProcess={() => void processUploadedDocument(document._id, document.status === "failed")}
                     onMutated={() => void execute()}
                   />
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="border-t border-[#edf0f4] px-5 py-7 text-xs text-[#75849b]">
@@ -146,7 +212,10 @@ export default function DocumentsPage() {
       {uploadOpen && (
         <UploadPdfDialog
           onClose={() => setUploadOpen(false)}
-          onUploaded={() => void execute()}
+          onUploaded={(uploadedDocument) => {
+            void execute();
+            void processUploadedDocument(uploadedDocument._id);
+          }}
         />
       )}
     </div>

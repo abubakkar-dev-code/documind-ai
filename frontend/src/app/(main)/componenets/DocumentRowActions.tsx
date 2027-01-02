@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { toast } from "sonner";
 import {
   formatDocumentDate,
   formatFileSize,
@@ -76,9 +77,15 @@ function ActionIcon({
 export default function DocumentRowActions({
   document,
   onMutated,
+  onProcess,
+  processing = false,
+  showToasts = false,
 }: {
   document: LibraryDocument;
   onMutated?: () => void;
+  onProcess?: () => void;
+  processing?: boolean;
+  showToasts?: boolean;
 }) {
   const [popupMode, setPopupMode] = useState<
     "details" | "preview" | "rename" | "delete" | null
@@ -148,10 +155,11 @@ export default function DocumentRowActions({
     try {
       const url = await getDocumentDownloadUrl(document._id);
       await handleDownload(url, document.originalFileName || document.title);
+      if (showToasts) toast.success("Download started.");
     } catch (error: unknown) {
-      setDownloadError(
-        error instanceof Error ? error.message : "Could not download this PDF.",
-      );
+      const message = error instanceof Error ? error.message : "Could not download this PDF.";
+      setDownloadError(message);
+      if (showToasts) toast.error(message);
     } finally {
       setDownloading(false);
     }
@@ -183,8 +191,11 @@ export default function DocumentRowActions({
       }
       onMutated?.();
       closePopup();
+      if (showToasts) toast.success("Document renamed.");
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "Could not rename the document.");
+      const message = error instanceof Error ? error.message : "Could not rename the document.";
+      setActionError(message);
+      if (showToasts) toast.error(message);
     } finally {
       setActionBusy(false);
     }
@@ -204,8 +215,11 @@ export default function DocumentRowActions({
       }
       onMutated?.();
       closePopup();
+      if (showToasts) toast.success("Document deleted.");
     } catch (error: unknown) {
-      setActionError(error instanceof Error ? error.message : "Could not delete the document.");
+      const message = error instanceof Error ? error.message : "Could not delete the document.";
+      setActionError(message);
+      if (showToasts) toast.error(message);
     } finally {
       setActionBusy(false);
     }
@@ -239,7 +253,24 @@ export default function DocumentRowActions({
         >
           <ActionIcon name="more" />
         </summary>
-        <div className="absolute right-0 top-[calc(100%+5px)] z-30 grid w-[150px] gap-1 rounded-[9px] border border-[#e1e7ef] bg-white p-1 shadow-[0_10px_28px_rgba(24,43,68,.15)]">
+        <div className="absolute right-0 top-[calc(100%+5px)] z-30 grid w-[180px] gap-1 rounded-[9px] border border-[#e1e7ef] bg-white p-1 shadow-[0_10px_28px_rgba(24,43,68,.15)]">
+          {(document.status === "uploaded" || document.status === "failed") && onProcess && (
+            <button
+              type="button"
+              disabled={processing}
+              className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[11px] font-semibold text-[#315b8a] hover:bg-[#f3f6f9] disabled:cursor-wait disabled:opacity-60"
+              onClick={(event) => {
+                event.currentTarget.closest("details")!.open = false;
+                onProcess();
+              }}
+            >
+              {processing
+                ? "Preparing for AI Chat…"
+                : document.status === "failed"
+                  ? "Retry processing"
+                  : "Process for AI Chat"}
+            </button>
+          )}
           <button
             type="button"
             disabled={actionBusy}

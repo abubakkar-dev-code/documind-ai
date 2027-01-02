@@ -1,6 +1,6 @@
 "use client";
 
-import documentService from "@/src/service/documentService";
+import documentService, { type LibraryDocument } from "@/src/service/documentService";
 import { useFetch } from "@/src/hooks/useFetch";
 import {
   useEffect,
@@ -10,7 +10,10 @@ import {
   type DragEvent,
 } from "react";
 
-type UploadPdfDialogProps = { onClose: () => void; onUploaded?: () => void };
+type UploadPdfDialogProps = {
+  onClose: () => void;
+  onUploaded?: (document: LibraryDocument) => void;
+};
 
 export default function UploadPdfDialog({
   onClose,
@@ -67,10 +70,10 @@ export default function UploadPdfDialog({
   const handleFileUpload = async () => {
     if (!selectedFile) return;
     const uploaded = await execute(selectedFile);
-    if (uploaded) {
+    if (uploaded?._id) {
       setSelectedFile(null);
+      onUploaded?.(uploaded);
       onClose();
-      onUploaded?.();
     }
   };
 

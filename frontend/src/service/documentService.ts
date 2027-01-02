@@ -8,7 +8,7 @@ export type LibraryDocument = {
   mimeType?: string;
   size: number;
   createdAt: string;
-  status: "uploaded" | "processing" | "ready" | "failed";
+  status: "uploaded" | "processing" | "processed" | "ready" | "failed";
 };
 
 type ApiResult<T> = {
@@ -115,6 +115,14 @@ export async function uploadDocument(
   return api.post<ApiResult<LibraryDocument>>("/documents", formData);
 }
 
+export function processDocument(
+  documentId: string,
+): Promise<AxiosResponse<ApiResult<{ documentId: string; totalChunks: number }>>> {
+  return api.post<ApiResult<{ documentId: string; totalChunks: number }>>(
+    `/documents/${encodeURIComponent(documentId)}/process`,
+  );
+}
+
 export function formatFileSize(size: number): string {
   if (size < 1024) return `${size} B`;
   const units = ["KB", "MB", "GB", "TB"];
@@ -179,6 +187,7 @@ export async function deleteDocument(
 const documentService = {
   getAllDocuments,
   uploadDocument,
+  processDocument,
   getDocumentPreviewUrl,
   getDocumentDownloadUrl,
   updateDocument,
