@@ -20,7 +20,7 @@ export default function DocumentsPage() {
     loading: requestLoading,
     error,
     execute,
-  } = useFetch(documentService.getAllDocuments);
+  } = useFetch(documentService.getAllDocuments, { successToast: false });
   const processRequest = useFetch(documentService.processDocument);
   const loading = requestLoading && !data && !error;
   const documents = data?.documents ?? [];
