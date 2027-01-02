@@ -41,7 +41,7 @@ export class ChatController {
   @Post('/conversation')
   async createConversation(
     @Req() req: AuthenticatedRequest,
-    @Body() body: { documentId: string; title: string },
+    @Body() body: { documentId: string; title?: string },
   ) {
     try {
       const userId = req.user?.userId;
